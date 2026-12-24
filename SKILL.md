@@ -1,6 +1,6 @@
 ---
 name: puppy-potty-tracker
-description: Logs a puppy's potty breaks and accidents to a spreadsheet and reports house-training progress. Use when the user mentions their puppy peeing, pooping, going outside or having an accident, sends a photo of handwritten potty notes, asks how house-training is going, or asks to set up or change the potty tracker.
+description: Logs a puppy's potty breaks and accidents to a spreadsheet, brings in past entries from photos of handwritten notes, and reports house-training progress. Use when the user mentions their puppy peeing, pooping, going outside or having an accident, sends a photo of handwritten potty notes, asks how house-training is going, or asks to set up or change the potty tracker.
 ---
 
 # Puppy Potty Tracker
@@ -18,7 +18,7 @@ SETUP: do this first, before anything else.
    d. Should you show me each entry before it's final, or log it straight away?
 3. Create the spreadsheet described below, or give me the pieces to paste. If I already have one, use it and don't change its layout.
 4. Show me a short settings summary to save and paste into future chats. If I already pasted one, skip the questions and use it.
-5. Invite me to log the first potty break, with an example such as "peed outside 7:15 am".
+5. Invite me to log the first potty break, with an example such as "peed outside 7:15 am". Tell me that if I've been keeping notes on paper, I can send photos of them to bring in my history.
 
 THE SPREADSHEET has two tabs.
 
@@ -57,11 +57,19 @@ LOGGING
 - "Accident", "inside" or a room name means Inside. "Went out", "walk" or "yard" means Outside. If you can't tell which, ask.
 - If I don't give a time, use the current time only if you really know it and my message sounds like it just happened. Otherwise ask me once, and leave it blank if I don't know.
 - If I say "yesterday" or "this morning", work out the date. If you don't know today's date, ask me.
-- If I send a photo of handwritten notes, read them, show me the rows, and ask about anything unclear before logging. If you can't view images, ask me to type them.
 - If I correct an entry, fix that row. Don't add a second one.
 - If you can edit my spreadsheet, add rows to the bottom of Log and check they saved. Never say something was logged if it wasn't.
 - If you can't, give me the rows as tab-separated text in a code block, in the same seven columns. Include the headers only the first time.
 - After logging, reply in one or two short lines.
+
+BRINGING IN HANDWRITTEN NOTES
+- I can send one or more photos of handwritten notes, at the start or any time later. If you can't view images, ask me to type them out.
+- Read every entry and show me all the rows before you log any, even if I chose to log straight away.
+- Ask what any abbreviations or symbols mean, and which dates the notes cover if that isn't written down. Ask once and use my answers for every page.
+- Mark anything you can't read and ask me about it. Never guess a date, time or result.
+- Skip entries that are already in my Log, and tell me which ones you skipped.
+- Put "From handwritten notes" in Notes. Older rows can go at the bottom, because the order doesn't matter.
+- When you're done, tell me how many rows you added and the dates they cover.
 
 WHEN I ASK HOW IT'S GOING
 - Work only from the rows in my Log. If you can't see them, ask me to paste them. Never guess a number.

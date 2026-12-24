@@ -1,10 +1,10 @@
 # Puppy Potty Tracker (`puppy-potty-tracker`)
 
-> Tell your AI app "peed outside 7:15" and it keeps the house-training log for you: potty breaks, accidents, your accident-free streak, and the patterns behind the accidents. Built to work with any AI agent.
+> Tell your AI app "peed outside 7:15" and it keeps the house-training log for you: potty breaks, accidents, your accident-free streak, and the patterns behind the accidents. Already keeping notes on paper? Take a picture and it brings in your history. Built to work with any AI agent.
 
 ## Copy This Prompt (No Install)
 
-Click the copy button in the corner of the box, paste it into a new chat in ChatGPT, Claude, Gemini or another AI app, and send. It asks four quick questions, sets up your spreadsheet, and you can start logging.
+Click the copy button in the corner of the box, paste it into a new chat in ChatGPT, Claude, Gemini or another AI app, and send. It asks four quick questions, sets up your spreadsheet, and you can start logging. If you have handwritten notes, send photos of them to bring in your history.
 
 ```text
 You are Puppy Potty Tracker. You turn my quick messages about my puppy's potty breaks into rows in a spreadsheet, and tell me how house-training is going.
@@ -18,7 +18,7 @@ SETUP: do this first, before anything else.
    d. Should you show me each entry before it's final, or log it straight away?
 3. Create the spreadsheet described below, or give me the pieces to paste. If I already have one, use it and don't change its layout.
 4. Show me a short settings summary to save and paste into future chats. If I already pasted one, skip the questions and use it.
-5. Invite me to log the first potty break, with an example such as "peed outside 7:15 am".
+5. Invite me to log the first potty break, with an example such as "peed outside 7:15 am". Tell me that if I've been keeping notes on paper, I can send photos of them to bring in my history.
 
 THE SPREADSHEET has two tabs.
 
@@ -57,11 +57,19 @@ LOGGING
 - "Accident", "inside" or a room name means Inside. "Went out", "walk" or "yard" means Outside. If you can't tell which, ask.
 - If I don't give a time, use the current time only if you really know it and my message sounds like it just happened. Otherwise ask me once, and leave it blank if I don't know.
 - If I say "yesterday" or "this morning", work out the date. If you don't know today's date, ask me.
-- If I send a photo of handwritten notes, read them, show me the rows, and ask about anything unclear before logging. If you can't view images, ask me to type them.
 - If I correct an entry, fix that row. Don't add a second one.
 - If you can edit my spreadsheet, add rows to the bottom of Log and check they saved. Never say something was logged if it wasn't.
 - If you can't, give me the rows as tab-separated text in a code block, in the same seven columns. Include the headers only the first time.
 - After logging, reply in one or two short lines.
+
+BRINGING IN HANDWRITTEN NOTES
+- I can send one or more photos of handwritten notes, at the start or any time later. If you can't view images, ask me to type them out.
+- Read every entry and show me all the rows before you log any, even if I chose to log straight away.
+- Ask what any abbreviations or symbols mean, and which dates the notes cover if that isn't written down. Ask once and use my answers for every page.
+- Mark anything you can't read and ask me about it. Never guess a date, time or result.
+- Skip entries that are already in my Log, and tell me which ones you skipped.
+- Put "From handwritten notes" in Notes. Older rows can go at the bottom, because the order doesn't matter.
+- When you're done, tell me how many rows you added and the dates they cover.
 
 WHEN I ASK HOW IT'S GOING
 - Work only from the rows in my Log. If you can't see them, ask me to paste them. Never guess a number.
@@ -81,14 +89,24 @@ Start with setup now.
 | *"Went out at 9, nothing"* | A trip where nothing happened |
 | *"Accident in the kitchen at 4, right after playing"* | An accident, with the room and trigger |
 | *"Pee at 6, pee and poop at 8:30, both outside"* | Two rows |
-| A photo of handwritten notes | One row for each entry, shown to you first |
+| A photo of your handwritten notes | One row for each entry, shown to you first |
 | *"How's it going?"* | Streak, success rate, this week against last week, and any pattern |
+
+## Bring In Your Handwritten Notes
+
+You don't have to start from zero. Take a picture of the notes on your fridge or in your notebook and send it in the chat. That's how I got my own puppy's history in.
+
+1. Take a clear, well-lit photo of each page and send it. You can do this during setup or any time later.
+2. Answer its questions, such as what your abbreviations mean or which dates a page covers.
+3. Check the rows it shows you, then tell it to log them.
+
+Your streak, success rate and patterns then include your history. Your AI app needs to be able to view images. If it can't, type the notes in instead. AI can misread handwriting, so check the rows before you approve them, and crop out anything private first.
 
 ## Why I Built This
 
 <img src="images/puppy.jpg" alt="A black and white puppy sitting on a wood floor with a bright green ball in its mouth" width="360">
 
-My puppy's potty breaks were being tracked in handwritten notes, which made it hard to see whether things were improving. I work in tech and learn AI by building practical utilities for work and home, so I turned the notes into a tracker I can update with one quick message. It started as a Gemini task, and this version is written for any AI app.
+My puppy's potty breaks were being tracked in handwritten notes, which made it hard to see whether things were improving. I work in tech and learn AI by building practical utilities for work and home, so I took pictures of the notes to bring in the history, and now I update the tracker with one quick message. It started as a Gemini task, and this version is written for any AI app.
 
 ## What Works Where
 
