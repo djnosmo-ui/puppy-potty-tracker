@@ -144,6 +144,17 @@ The goal starts at 30 accident-free days in a row, and you can change it. It's a
 
 If your agent supports skills, import [`SKILL.md`](SKILL.md), then say *"Set up Puppy Potty Tracker."* It has the same instructions as the prompt.
 
+## Android App (Optional)
+
+Prefer tapping buttons to chatting? The [`android`](android) folder has a small app with the same columns and progress measures as the spreadsheet.
+
+- Log a trip outside with one tap, or type "peed outside 7:15 am" and check it before it's logged.
+- See accident-free days, days left to your goal, the last 14 days, and when and where accidents happen.
+- Bring in the spreadsheet's Log tab as a CSV file, and save a backup as CSV any time.
+- It works offline and asks for no permissions. It doesn't use AI or update a Google Sheet, and it can't read photos of handwritten notes.
+
+It needs Android 8 or later. [`android/build.sh`](android/build.sh) builds it, and explains the tools and signing key it needs. **Tested so far:** the screens in a phone-sized browser, not yet on a range of phones.
+
 ## Good to Know
 
 - **Privacy:** your log stays in your own spreadsheet and AI app. You don't need to enter your puppy's real name or any address.

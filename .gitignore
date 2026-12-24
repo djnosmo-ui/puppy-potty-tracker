@@ -1,2 +1,5 @@
 # Built by the release process
 dist/
+# Signing keys stay private
+*.keystore
+*.jks

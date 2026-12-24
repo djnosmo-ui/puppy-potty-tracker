@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puppy Potty Tracker</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141613);--ink:light-dark(#161a12,#f1f5e9);--mute:light-dark(#5b6353,#a9b29d);--line:light-dark(#dfe4d6,#30352b);--soft:light-dark(#f2f6e8,#20241c);--ball:light-dark(#b9e937,#9fd01f);--onball:#161a12;--out:light-dark(#4d8a00,#a8da2b);--bad:light-dark(#c23a1e,#ff8a6b);--badsoft:light-dark(#fde8e2,#43211a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;padding-bottom:150px}
+h1,h2,p{margin:0}h2{font-size:18px;margin:26px 0 10px}
+button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;min-height:48px}
+:focus-visible{outline:3px solid var(--out);outline-offset:2px}
+main{max-width:620px;margin:auto;padding:0 16px}
+.hero{background:var(--ball);color:var(--onball);border-radius:0 0 28px 28px}
+.hero>div{max-width:620px;margin:auto;padding:8px 16px 20px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center}.top h1{font-size:19px}
+.top button{font-weight:600;padding:0 4px}
+.big{font-size:84px;line-height:1;font-weight:800;letter-spacing:-3px}
+.big+p{font-size:18px;font-weight:600}.last{margin-top:10px}
+.hero svg{position:absolute;right:12px;bottom:0;width:142px}
+.hero p{max-width:calc(100% - 148px)}
+.trips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.trips button{background:var(--soft);border:2px solid var(--out);border-radius:18px;min-height:70px;font-size:19px;font-weight:700}
+.trips button:active,.acc:active{transform:scale(.98)}
+.trips .none{border-color:var(--line);font-weight:500}
+.acc{width:100%;margin-top:10px;min-height:62px;border-radius:18px;background:var(--badsoft);border:2px solid var(--bad);font-size:19px;font-weight:700}
+.say{display:flex;gap:8px}.say input{flex:1}
+input,select{width:100%;min-height:50px;padding:0 14px;border:1px solid var(--mute);border-radius:12px;background:var(--bg)}
+.go{background:var(--ink);color:var(--bg);border-radius:12px;padding:0 20px;font-weight:700}
+.hint{color:var(--mute);font-size:14px;margin-top:6px}
+.row{display:flex;width:100%;text-align:start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.row time{width:78px;white-space:nowrap;flex:none;color:var(--mute);font-variant-numeric:tabular-nums}
+.row span{flex:1;overflow-wrap:anywhere}.row small{display:block;color:var(--mute);font-size:14px}.row b.in{color:var(--bad)}.row b.no{font-weight:500;color:var(--mute)}
+.day{display:flex;justify-content:space-between;margin:22px 0 2px;font-weight:700}.day span+span{font-weight:400;color:var(--mute);font-size:14px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
+nav button{flex:1;max-width:200px;min-height:64px;font-weight:600;color:var(--mute)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 4px var(--out)}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}.nums b{display:block;font-size:32px;line-height:1.1}.nums span{color:var(--mute);font-size:14px}
+.bar{height:14px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--out)}
+.chart{display:flex;gap:4px;height:150px;align-items:flex-end}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px;color:var(--mute)}
+.chart i{display:block;background:var(--out);border-radius:3px 3px 0 0}.chart i.x{background:var(--bad);margin-bottom:2px}
+.key{font-size:14px;color:var(--mute);margin-top:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--out);margin-inline-end:5px}.key i.x{background:var(--bad);margin-inline-start:16px}
+.hb{display:grid;grid-template-columns:minmax(0,11em) 1fr 1.6em;gap:10px;align-items:center;font-size:15px;padding:5px 0}.hb .bar{margin:0}.hb .bar i{background:var(--bad)}
+.note{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:10px}
+dialog{border:0;padding:20px 16px 24px;background:var(--bg);color:var(--ink);width:100%;max-width:620px;margin:auto auto 0;border-radius:24px 24px 0 0;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#000a}dialog h2{margin:0 0 14px;font-size:21px}
+label,fieldset{display:block;margin:0 0 14px;padding:0;border:0;font-size:14px;color:var(--mute)}label input,label select{margin-top:4px;color:var(--ink);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.seg label{margin:0;position:relative;color:var(--ink);font-size:16px}
+.seg input{position:absolute;opacity:0;inset:0;min-height:0;height:100%;margin:0}.seg span{display:block;padding:11px 16px;border:1px solid var(--mute);border-radius:12px}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg input:focus-visible+span{outline:3px solid var(--out)}
+.acts{display:flex;gap:10px}.acts .go{flex:1}.plain{border:1px solid var(--mute);border-radius:12px;padding:0 18px;font-weight:600}.red{color:var(--bad);border-color:var(--bad)}
+.err{color:var(--bad);font-weight:600;margin-bottom:10px}.err:empty{display:none}
+.stack{display:grid;gap:10px;margin-top:4px}
+#toast{position:fixed;left:12px;right:12px;bottom:76px;max-width:596px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:4px;z-index:3}#toast[hidden]{display:none}#toast span{flex:1;padding:8px 0}#toast button{font-weight:700;padding:0 10px;color:var(--ball)}
+@media(prefers-color-scheme:light){#toast button{color:#b9e937}}@media(prefers-color-scheme:dark){#toast button{color:#3b6b00}}
+@media(max-width:350px){.hero svg{width:110px}.hero p{max-width:calc(100% - 112px)}.big{font-size:68px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<nav id="nav"><button data-tab="log">Log</button><button data-tab="history">History</button><button data-tab="progress">Progress</button></nav>
+<div id="toast" role="status" hidden></div>
+
+<dialog id="edit"><form method="dialog" id="ef"><h2 id="et"></h2>
+<fieldset>Where<div class="seg" id="fw"></div></fieldset>
+<fieldset>Result<div class="seg" id="fr"></div></fieldset>
+<div class="two"><label>Date<input type="date" id="fd" required></label><label>Time (blank if unknown)<input type="time" id="ft"></label></div>
+<label id="roomBox">Room<select id="froom"></select></label>
+<label>Trigger<select id="ftrig"></select></label>
+<label>Notes<input id="fn" maxlength="300" autocomplete="off"></label>
+<p class="err" id="eerr" role="alert"></p>
+<div class="acts"><button type="button" class="plain red" id="edel">Delete</button><button type="button" class="plain" data-close>Cancel</button><button class="go">Save</button></div></form></dialog>
+
+<dialog id="preview"><h2>Is this right?</h2><p class="hint">Tap a line to change it.</p><div id="plist"></div><div class="acts" style="margin-top:18px"><button class="plain" data-close>Cancel</button><button class="go" id="psave">Log it</button></div></dialog>
+
+<dialog id="settings"><form method="dialog" id="sf"><h2 id="st">Settings</h2>
+<label>Puppy's name or nickname<input id="sname" maxlength="40" autocomplete="off" placeholder="my puppy"></label>
+<label>Goal: accident-free days in a row<input id="sgoal" type="number" inputmode="numeric" min="1" max="365" required></label>
+<button class="go" style="width:100%">Save</button></form>
+<h2 style="margin-top:28px;font-size:18px">Your log</h2><div class="stack">
+<button class="plain" id="imp">Bring in a spreadsheet (CSV)</button><button class="plain" id="exp">Save a backup (CSV)</button><button class="plain" id="shr">Share my progress</button></div>
+<p class="hint">Your log stays on this phone. A backup opens in Google Sheets or Excel, with the same columns as the Puppy Potty Tracker spreadsheet.</p></dialog>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

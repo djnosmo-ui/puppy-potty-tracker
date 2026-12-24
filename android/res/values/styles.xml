@@ -1,0 +1,10 @@
+<resources>
+    <color name="ball">#b9e937</color>
+    <color name="night">#141613</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#b9e937</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
