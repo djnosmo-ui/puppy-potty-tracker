@@ -86,6 +86,8 @@ Start with setup now.
 
 ## Why I Built This
 
+<img src="images/puppy.jpg" alt="A black and white puppy sitting on a wood floor with a bright green ball in its mouth" width="360">
+
 My puppy's potty breaks were being tracked in handwritten notes, which made it hard to see whether things were improving. I work in tech and learn AI by building practical utilities for work and home, so I turned the notes into a tracker I can update with one quick message. It started as a Gemini task, and this version is written for any AI app.
 
 ## What Works Where
