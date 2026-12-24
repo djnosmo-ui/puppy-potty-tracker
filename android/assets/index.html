@@ -44,6 +44,7 @@ nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 4px var(--out)
 .key{font-size:14px;color:var(--mute);margin-top:8px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--out);margin-inline-end:5px}.key i.x{background:var(--bad);margin-inline-start:16px}
 .hb{display:grid;grid-template-columns:minmax(0,11em) 1fr 1.6em;gap:10px;align-items:center;font-size:15px;padding:5px 0}.hb .bar{margin:0}.hb .bar i{background:var(--bad)}
 .note{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:10px}
+[hidden]{display:none!important}
 dialog{border:0;padding:20px 16px 24px;background:var(--bg);color:var(--ink);width:100%;max-width:620px;margin:auto auto 0;border-radius:24px 24px 0 0;max-height:92dvh;overflow:auto}
 dialog::backdrop{background:#000a}dialog h2{margin:0 0 14px;font-size:21px}
 label,fieldset{display:block;margin:0 0 14px;padding:0;border:0;font-size:14px;color:var(--mute)}label input,label select{margin-top:4px;color:var(--ink);font-size:16px}
@@ -80,10 +81,15 @@ label,fieldset{display:block;margin:0 0 14px;padding:0;border:0;font-size:14px;c
 <label>Puppy's name or nickname<input id="sname" maxlength="40" autocomplete="off" placeholder="my puppy"></label>
 <label>Goal: accident-free days in a row<input id="sgoal" type="number" inputmode="numeric" min="1" max="365" required></label>
 <button class="go" style="width:100%">Save</button></form>
+<h2 style="margin-top:28px;font-size:18px">Share one log</h2>
+<div id="shareOff"><p class="hint" style="margin:0 0 12px">Everyone in the house logs to the same Google Sheet. Paste the link and code, or a whole invite from another phone.</p>
+<label>Link or invite<input id="slink" autocomplete="off" autocapitalize="none" spellcheck="false"></label><label>Private code<input id="scode" autocomplete="off" autocapitalize="none" spellcheck="false"></label><p class="err" id="serr" role="alert"></p><button type="button" class="go" style="width:100%" id="sjoin">Connect</button></div>
+<div id="shareOn" class="stack" hidden><p id="sstat" role="status"></p><button type="button" class="plain red" id="saccept" hidden>Use the Sheet's version</button><button type="button" class="plain" id="snow">Update now</button><button type="button" class="plain" id="sinvite">Invite another phone</button><button type="button" class="plain red" id="sleave">Stop sharing on this phone</button></div>
 <h2 style="margin-top:28px;font-size:18px">Your log</h2><div class="stack">
 <button class="plain" id="imp">Bring in a spreadsheet (CSV)</button><button class="plain" id="exp">Save a backup (CSV)</button><button class="plain" id="shr">Share my progress</button></div>
-<p class="hint">Your log stays on this phone. A backup opens in Google Sheets or Excel, with the same columns as the Puppy Potty Tracker spreadsheet.</p></dialog>
+<p class="hint"><span id="where"></span> A backup opens in Google Sheets or Excel, with the same columns as the Puppy Potty Tracker spreadsheet.</p></dialog>
 <script src="logic.js"></script>
+<script src="shared.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

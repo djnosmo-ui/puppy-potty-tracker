@@ -1,7 +1,7 @@
 // The screens. Data is one JSON file, saved by the Android side (or localStorage in a browser).
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const store = window.Native || { load: () => localStorage.getItem('potty') || '', save: s => { localStorage.setItem('potty', s); return true; }, setAside() {}, takeImport: () => '', pickImport() {}, exportFile() {}, share() {} };
+const store = window.Native || { load: () => localStorage.getItem('potty') || '', save: s => { localStorage.setItem('potty', s); return true; }, setAside() {}, takeImport: () => '', sync() {}, takeSync: () => '', pickImport() {}, exportFile() {}, share() {} };
 let data = { v: 1, name: '', goal: 30, setup: false, entries: [] }, tab = 'log', editing = null, preview = [], shownDays = 14, damaged = false;
 try { const raw = store.load(); if (raw) { const d = JSON.parse(raw); if (!Array.isArray(d.entries)) throw 0; data = { ...data, ...d }; } } catch { store.setAside(); damaged = true; }
 
@@ -18,11 +18,13 @@ function toast(msg, ...actions) {
   t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 7000);
 }
 // Makes a change, and takes it back if the phone couldn't save it.
-function change(fn) {
+function change(fn, fromSheet) {
   const before = JSON.stringify(data); fn();
+  if (data.share && !fromSheet) data.pending = queueChanges(JSON.parse(before).entries, data.entries, data.pending || {});
   let ok = false; try { ok = store.save(JSON.stringify(data)) !== false; } catch {}
   if (!ok) { data = JSON.parse(before); toast("That didn't save. Check your phone's free space and try again."); }
-  render(); return ok;
+  if (fromSheet) refresh(); else { render(); syncSoon(1500); }
+  return ok;
 }
 function add(rows, msg) {
   rows = rows.map(r => ({ ...r, id: newId() }));
@@ -41,7 +43,7 @@ const views = {
     const went = list.filter(e => e.r !== 'Nothing' && e.t && toDate(e.d, e.t) <= now).pop(), mine = list.filter(e => e.d === today()).reverse();
     const ago = went && Math.floor((now - toDate(went.d, went.t)) / 6e4);
     return `<header class="hero"><div><div class="top"><h1>${esc(data.name || 'My puppy')}</h1><button data-act="settings">Settings</button></div>
-<div class="big">${p.free}</div><p>${p.free === 1 ? 'day' : 'days'} accident-free, goal ${data.goal}</p><p class="last">${went ? `Last potty: ${ago < 1 ? 'just now' : span(ago) + ' ago'}` : 'Log the first potty break below'}</p>${PUP}</div></header>
+<div class="big">${p.free}</div><p>${p.free === 1 ? 'day' : 'days'} accident-free, goal ${data.goal}</p><p class="last">${went ? `Last potty: ${ago < 1 ? 'just now' : span(ago) + ' ago'}` : 'Log the first potty break below'}</p>${PUP}</div></header>${data.share ? `<main><p class="hint" id="shareLine">${esc(shareStatus())}</p></main>` : ''}
 <main><h2>Went outside just now</h2><div class="trips"><button data-quick="Pee">Pee</button><button data-quick="Poop">Poop</button><button data-quick="Both">Pee and poop</button><button class="none" data-quick="Nothing">Nothing</button></div>
 <button class="acc" data-act="accident">Accident inside</button>
 <h2><label for="say" style="all:unset">Or say what happened</label></h2><form class="say" id="sayForm"><input id="say" autocomplete="off" enterkeyhint="done" placeholder="peed outside 7:15 am"><button class="go">Add</button></form><p class="hint">Tap your keyboard's microphone to speak it.</p>
@@ -78,6 +80,62 @@ function render() {
   document.querySelectorAll('#nav button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
 
+/* ---- One log for everyone: the Google Sheet's script keeps it, each phone keeps a copy ---- */
+let asking = null, joining = null, syncTimer, shareError = '';
+const waiting = () => Object.keys(data.pending || {}).length;
+function shareStatus() {
+  const n = waiting(), queue = n ? ` ${plural(n, 'change')} waiting to send.` : '';
+  if (shareError) return shareError + queue;
+  if (n) return `Shared log:${queue}`;
+  return data.syncedAt ? `Shared log: updated ${span(Math.max(0, Math.floor((Date.now() - data.syncedAt) / 6e4))).replace(/(min|h|days?)$/, '$1 ago')}` : 'Shared log: updating';
+}
+function showSharing() {
+  $('shareOff').hidden = !!data.share; $('shareOn').hidden = !data.share; $('sstat').textContent = shareStatus(); $('saccept').hidden = !(asking === null && paused);
+  $('sjoin').textContent = joining ? 'Connecting' : 'Connect'; $('sjoin').disabled = !!joining;
+  $('where').textContent = data.share ? 'Your log is on this phone and in your Google Sheet.' : 'Your log stays on this phone.';
+  if ($('shareLine')) $('shareLine').textContent = shareStatus();
+}
+let paused = false, accept = false;
+const syncSoon = ms => { if (!data.share) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); };
+function syncNow() {
+  const to = joining || data.share;
+  if (!to || (asking && Date.now() - asking.at < 9e4)) return;
+  asking = { number: newId(), at: Date.now(), sent: joining ? {} : JSON.parse(JSON.stringify(data.pending || {})), join: joining };
+  store.sync(asking.number, to.url, JSON.stringify({ code: to.code, changes: asking.sent }));
+}
+window.onSync = () => {
+  const raw = store.takeSync(); if (!raw) return;
+  const got = JSON.parse(raw); if (!asking || got.number !== asking.number) return;
+  const { sent, join } = asking; asking = null; joining = null;
+  let reply = {}, problem = got.error;
+  if (!problem) try { reply = JSON.parse(got.text); problem = reply.error || (Array.isArray(reply.rows) ? '' : 'script'); } catch { problem = 'script'; }
+  const words = { offline: "Can't reach the shared log.", access: 'The link needs access set to "Anyone". Check the script\'s Deploy settings.', code: "That code doesn't match the one in the script.", script: `The Google Sheet's script had a problem${reply.detail ? ': ' + reply.detail : '. Check that the link ends in /exec.'}` };
+  if (problem) { const m = words[problem] || words.script; if (join) $('serr').textContent = m; else shareError = m; return showSharing(); }
+  shareError = '';
+  if (join) {
+    const mine = mergeRows(reply.rows, data.entries);
+    if (change(() => { data.share = join; data.setup = true; if ($('settings').open) data.name = $('sname').value.trim(); data.entries = [...reply.rows, ...mine]; data.pending = Object.fromEntries(mine.map(e => [e.id, e])); data.syncedAt = Date.now(); }, true)) {
+      closeAndSay(`Connected. ${plural(data.entries.length, 'entry').replace('entrys', 'entries')} in the shared log.`); render(); if (mine.length) syncNow();
+    }
+    return;
+  }
+  if (!data.share) return;
+  const out = takeRows(data.entries, reply.rows, data.pending || {}, sent, accept); accept = false; paused = out.paused;
+  if (paused) { shareError = `The Sheet's Log tab has lost ${out.lost} entries that are on this phone, so nothing was changed here. To get them back, use File > Version history in the Sheet.`; return showSharing(); }
+  change(() => { data.entries = out.entries; data.pending = out.pending; data.syncedAt = Date.now(); }, true); showSharing();
+  if (waiting()) syncSoon(1500);
+};
+$('slink').oninput = () => { const v = readInvite($('slink').value); if (v.code) { $('slink').value = v.url; $('scode').value = v.code; } };
+$('sjoin').onclick = () => {
+  const v = readInvite($('slink').value), code = $('scode').value.trim();
+  $('serr').textContent = !v.url ? 'Paste the link that starts with https://script.google.com and ends with /exec.' : !code ? 'Enter the private code.' : ''; if ($('serr').textContent) return;
+  asking = null; joining = { url: v.url, code }; syncNow(); showSharing();
+};
+$('snow').onclick = () => { syncNow(); $('sstat').textContent = 'Updating'; };
+$('saccept').onclick = () => { accept = true; syncNow(); };
+$('sinvite').onclick = () => store.share(`${data.share.url}#${data.share.code}`);
+$('sleave').onclick = () => { const n = waiting(); change(() => { delete data.share; delete data.pending; delete data.syncedAt; }); asking = null; paused = false; shareError = ''; showSharing(); toast(n ? `Sharing is off. ${plural(n, 'change')} hadn't been sent.` : 'Sharing is off. This phone keeps its copy.'); };
+
 /* ---- Adding and editing one entry ---- */
 const radios = (box, name, items) => $(box).innerHTML = items.map(x => `<label><input type="radio" name="${name}" value="${x}"><span>${x}</span></label>`).join('');
 radios('fw', 'w', ['Outside', 'Inside']); radios('fr', 'r', RESULTS);
@@ -102,7 +160,7 @@ $('ef').onsubmit = ev => {
   $('eerr').textContent = err; if (err) return;
   const { e, done } = editing; $('edit').close();
   if (done) done(n); else if (!e.id) add([n]);
-  else if (change(() => Object.assign(data.entries.find(x => x.id === e.id), n))) toast(vetWorry(n.n) ? 'Saved. That can need a vet, so please call yours.' : 'Entry updated');
+  else if (change(() => { const x = data.entries.find(x => x.id === e.id); if (x) Object.assign(x, n); else data.entries.push({ ...n, id: e.id }); })) toast(vetWorry(n.n) ? 'Saved. That can need a vet, so please call yours.' : 'Entry updated');
 };
 $('edel').onclick = () => {
   const { e, done } = editing; $('edit').close(); if (done) return done(null);
@@ -127,7 +185,7 @@ document.addEventListener('submit', ev => {
 });
 
 /* ---- Settings, backups and bringing in history ---- */
-function openSettings() { $('st').textContent = data.setup ? 'Settings' : 'Welcome! Who are we training?'; $('sname').value = data.name; $('sgoal').value = data.goal; $('settings').showModal(); }
+function openSettings() { $('st').textContent = data.setup ? 'Settings' : 'Welcome! Who are we training?'; $('sname').value = data.name; $('sgoal').value = data.goal; showSharing(); $('settings').showModal(); }
 $('sf').onsubmit = ev => { ev.preventDefault(); $('settings').close(); change(() => { data.name = $('sname').value.trim(); data.goal = Math.min(365, Math.max(1, Math.round(+$('sgoal').value) || 30)); data.setup = true; }); };
 $('imp').onclick = () => store.pickImport();
 $('exp').onclick = () => data.entries.length ? store.exportFile(`potty-log-${today()}.csv`, toCSV(data.entries)) : closeAndSay('There is nothing to back up yet.');
@@ -159,5 +217,6 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', ev 
 // The phone's Back button: close what's open, then go to Log, then leave the app.
 window.goBack = () => { const open = [...document.querySelectorAll('dialog[open]')]; if (open.length) { ($('edit').open ? $('edit') : open[0]).close(); return true; } if (tab !== 'log') { tab = 'log'; render(); return true; } return false; };
 const refresh = () => { if (!document.hidden && document.activeElement?.id !== 'say') render(); };
-document.addEventListener('visibilitychange', refresh); setInterval(refresh, 60000);
-render(); onNative(); if (damaged) toast("Your log couldn't be opened, so a copy was set aside. Bring in your last backup from Settings."); else if (!data.setup) openSettings();
+const wake = () => { if (document.hidden) return; refresh(); syncNow(); };
+document.addEventListener('visibilitychange', wake); setInterval(wake, 60000);
+render(); onNative(); syncNow(); if (damaged) toast("Your log couldn't be opened, so a copy was set aside. Bring in your last backup from Settings."); else if (!data.setup) openSettings();

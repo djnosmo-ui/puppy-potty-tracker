@@ -151,9 +151,23 @@ Prefer tapping buttons to chatting? The [`android`](android) folder has a small 
 - Log a trip outside with one tap, or type "peed outside 7:15 am" and check it before it's logged.
 - See accident-free days, days left to your goal, the last 14 days, and when and where accidents happen.
 - Bring in the spreadsheet's Log tab as a CSV file, and save a backup as CSV any time.
-- It works offline and asks for no permissions. It doesn't use AI or update a Google Sheet, and it can't read photos of handwritten notes.
+- It works offline. By default your log stays on your phone, unless you turn on sharing (below).
+- It doesn't use AI, and it can't read photos of handwritten notes.
 
-It needs Android 8 or later. [`android/build.sh`](android/build.sh) builds it, and explains the tools and signing key it needs. **Tested so far:** the screens in a phone-sized browser, not yet on a range of phones.
+It needs Android 8 or later. [`android/build.sh`](android/build.sh) builds it, and explains the tools and signing key it needs. **Tested so far:** the screens in a phone-sized browser, and sharing against a stand-in for Google Sheets. It hasn't been tried on a range of phones.
+
+### Share One Log
+
+Everyone in the house can log to the same Google Sheet from their own Android phone. Set it up once, on a computer:
+
+1. Open your Google Sheet and choose **Extensions > Apps Script**. Replace what's there with [`sheet/Code.gs`](sheet/Code.gs).
+2. Between the quotes in `const CODE = '';`, type a private code of at least 16 random letters and numbers. Save.
+3. Choose **Deploy > New deployment**, and pick **Web app** as the type. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Deploy, approve it, and copy the web app link.
+4. In the app, open **Settings**, paste the link and code, and tap **Connect**. Then use **Invite another phone** for everyone else.
+
+The script keeps the log in a tab named **Log**, and creates it if it isn't there. Changes made offline are sent later. If two people change the same entry, the last change to arrive wins.
+
+"Anyone" is needed because the app doesn't sign in to Google. The code is what protects your log, so share the link and code only with people you trust. To shut everyone out, change the code, then choose **Deploy > Manage deployments**, edit it and pick **New version**.
 
 ## Good to Know
 

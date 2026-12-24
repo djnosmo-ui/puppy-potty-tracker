@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -22,8 +21,8 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final int PICK = 1;
     private static final int SAVE = 2;
-    private static final int MAX_IMPORT = 5 * 1024 * 1024;
     private static String waiting = ""; // for the page to collect with takeImport()
+    private static String answer = ""; // and with takeSync()
     private WebView web;
 
     @Override
@@ -71,14 +70,14 @@ public class MainActivity extends Activity {
         Uri uri = intent.getData();
         if (request == PICK) {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                tell("text", new String(readAll(in), "UTF-8"));
+                tell("text", new String(SharedLog.readAll(in), "UTF-8"));
             } catch (IOException | RuntimeException e) {
                 tell("message", "That file couldn't be opened.");
             }
         } else if (request == SAVE) {
             try (InputStream in = new FileInputStream(exportCopy());
                  OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
-                out.write(readAll(in));
+                out.write(SharedLog.readAll(in));
                 tell("message", "Backup saved.");
             } catch (IOException | RuntimeException e) {
                 tell("message", "The backup couldn't be saved. Try another folder.");
@@ -95,23 +94,28 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.onNative && onNative()", null);
     }
 
+    private void answered(String number, String key, String value) {
+        try {
+            synchronized (MainActivity.class) {
+                answer = new JSONObject().put("number", number).put(key, value).toString();
+            }
+        } catch (JSONException e) {
+            return;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!isDestroyed()) web.evaluateJavascript("window.onSync && onSync()", null);
+            }
+        });
+    }
+
     private File log() {
         return new File(getFilesDir(), "log.json");
     }
 
     private File exportCopy() {
         return new File(getCacheDir(), "export.csv");
-    }
-
-    private static byte[] readAll(InputStream in) throws IOException {
-        if (in == null) throw new IOException("no file");
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] part = new byte[8192];
-        for (int n; (n = in.read(part)) > 0; ) {
-            out.write(part, 0, n);
-            if (out.size() > MAX_IMPORT) throw new IOException("too big");
-        }
-        return out.toByteArray();
     }
 
     private static void write(File file, String text) throws IOException {
@@ -141,7 +145,7 @@ public class MainActivity extends Activity {
         public String load() {
             if (!log().exists()) return "";
             try (InputStream in = new FileInputStream(log())) {
-                return new String(readAll(in), "UTF-8");
+                return new String(SharedLog.readAll(in), "UTF-8");
             } catch (IOException e) {
                 return "unreadable";
             }
@@ -169,6 +173,37 @@ public class MainActivity extends Activity {
             String text = waiting;
             waiting = "";
             return text;
+        }
+
+        /** Runs in the background; the page collects the answer with takeSync(). */
+        @JavascriptInterface
+        public void sync(final String number, final String link, final String message) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String key = "text";
+                    String value;
+                    try {
+                        value = new SharedLog().send(link, message);
+                    } catch (SharedLog.NotShared e) {
+                        key = "error";
+                        value = "access";
+                    } catch (IOException | RuntimeException e) {
+                        key = "error";
+                        value = "offline";
+                    }
+                    answered(number, key, value);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String takeSync() {
+            synchronized (MainActivity.class) {
+                String text = answer;
+                answer = "";
+                return text;
+            }
         }
 
         @JavascriptInterface
